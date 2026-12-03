@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 
 import AccountPanel from './components/AccountPanel.jsx';
 import CalendarPanel from './components/CalendarPanel.jsx';
-import CalendarSync from './components/CalendarSync.jsx';
 import GroupCalendar from './components/GroupCalendar.jsx';
-import AvailabilityForm from './components/AvailabilityForm.jsx';
+import ShareAvailability from './components/ShareAvailability.jsx';
 import LoginPage from './components/LoginPage.jsx';
 import CreateEventForm from './components/CreateEventForm.jsx';
 import OrganizerAvailability from './components/OrganizerAvailability.jsx';
 import BestTimes from './components/BestTimes.jsx';
 import FinalTime from './components/FinalTime.jsx';
+import EventSchedulePanel from './components/EventSchedulePanel.jsx';
 
 import { api } from './services/api.js';
 import { monthLabel } from './lib/dates.js';
@@ -97,6 +97,8 @@ export default function App() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
+  // Organizer clicked "Change time": show the suggestions again.
+  const [changingTime, setChangingTime] = useState(false);
   const keepMessage = useRef(false);
 
   function refresh() {
@@ -120,6 +122,10 @@ export default function App() {
       window.removeEventListener('hashchange', onHashChange);
     };
   }, []);
+
+  useEffect(() => {
+    setChangingTime(false);
+  }, [route.page, route.token]);
 
   useEffect(() => {
     let ignore = false;
@@ -237,6 +243,9 @@ export default function App() {
   }
 
   const isJoinedTab = activeTab === 'joined';
+
+  // Used as the default name when joining, e.g. "Jimin" for "Jimin Cha".
+  const firstName = (user?.displayName || '').trim().split(/\s+/)[0] || '';
 
   return (
     <div className="app">
@@ -427,24 +436,20 @@ export default function App() {
                   isOrganizer={false}
                   onChanged={refresh}
                 />
-                <CalendarSync token={route.token} onSynced={refresh} />
+                <ShareAvailability
+                  key={`share-${route.token}`}
+                  token={route.token}
+                  event={event}
+                  defaultName={firstName}
+                  onShared={(text) => {
+                    if (text) setMessage(text);
+                    refresh();
+                  }}
+                />
                 <GroupCalendar token={route.token} refreshKey={revision} />
               </>
             )}
 
-            {route.page === 'invite' && (
-              <AvailabilityForm
-                key={`${route.token}-${revision}`}
-                token={route.token}
-                event={event}
-                onSaved={() => {
-                  setMessage(
-                    'You joined and your availability was saved.'
-                  );
-                  refresh();
-                }}
-              />
-            )}
 
             {route.page === 'dashboard' && (
               <>
@@ -452,25 +457,47 @@ export default function App() {
                   token={route.token}
                   event={event}
                   isOrganizer
-                  onChanged={refresh}
-                />
-                <BestTimes
-                  token={route.token}
-                  refreshKey={revision}
-                  finalTime={event.finalTime}
-                  onPicked={refresh}
-                />
-                <CalendarSync token={route.token} onSynced={refresh} />
-                <GroupCalendar token={route.token} refreshKey={revision} />
-                <AvailabilityForm
-                  key={`${route.token}-${revision}`}
-                  token={route.token}
-                  event={event}
-                  onSaved={() => {
-                    setMessage('Your availability was saved.');
+                  changing={changingTime}
+                  onStartChange={() => setChangingTime(true)}
+                  onCancelChange={() => setChangingTime(false)}
+                  onChanged={() => {
+                    setChangingTime(false);
                     refresh();
                   }}
                 />
+
+                {/* Once a time is picked, suggestions stay hidden until
+                    the organizer clicks "Change time". */}
+                {(!event.finalTime || changingTime) && (
+                  <>
+                    <EventSchedulePanel
+                      key={`schedule-${revision}`}
+                      token={route.token}
+                      event={event}
+                      onSaved={refresh}
+                    />
+                    <BestTimes
+                      token={route.token}
+                      refreshKey={revision}
+                      finalTime={event.finalTime}
+                      onPicked={() => {
+                        setChangingTime(false);
+                        refresh();
+                      }}
+                    />
+                  </>
+                )}
+                <ShareAvailability
+                  key={`share-${route.token}`}
+                  token={route.token}
+                  event={event}
+                  defaultName={firstName}
+                  onShared={(text) => {
+                    if (text) setMessage(text);
+                    refresh();
+                  }}
+                />
+                <GroupCalendar token={route.token} refreshKey={revision} />
                 <OrganizerAvailability
                   attendees={attendees}
                   timeZone={event.timeZone}

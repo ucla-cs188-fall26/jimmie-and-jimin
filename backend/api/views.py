@@ -13,6 +13,8 @@ from django.views.decorators.http import (
 )
 
 from .db import db
+from .event_type_views import guess_schedule
+from .event_types import clean_schedule
 
 
 @require_GET
@@ -115,8 +117,22 @@ def events(request):
             status=400,
         )
 
+    # When the event could happen. The form sends what the organizer saw and
+    # confirmed; if it's missing, guess from the name.
+    if data.get("schedule") is None:
+        schedule, _ = guess_schedule(name, description)
+    else:
+        try:
+            schedule = clean_schedule(data["schedule"])
+        except ValueError as error:
+            return JsonResponse(
+                {"error": f"Invalid schedule: {error}."},
+                status=400,
+            )
+
     event = {
         "eventId": str(uuid.uuid4()),
+        "schedule": schedule,
         "organizerId": organizer_id,
         "name": name,
         "description": description,

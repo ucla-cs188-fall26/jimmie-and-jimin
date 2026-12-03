@@ -12,6 +12,7 @@ from .calendar_views import (
     tokens,
 )
 from .db import db
+from .joining import clean_name, join_fields, name_required, read_body
 
 FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy"
 MAX_BUSY_BLOCKS = 500
@@ -73,11 +74,12 @@ def sync_busy(request, token):
         "attendeeId": str(request.user.pk),
     }
 
-    if db["attendees"].find_one(membership) is None:
-        return JsonResponse(
-            {"error": "Join the event before syncing your calendar."},
-            status=403,
-        )
+    # New people send their name and are added only if the sync works.
+    body = read_body(request)
+    name = clean_name((body or {}).get("name"))
+
+    if db["attendees"].find_one(membership) is None and name is None:
+        return name_required()
 
     access_token = google_access_token(str(request.user.pk))
 
@@ -138,7 +140,17 @@ def sync_busy(request, token):
 
     db["attendees"].update_one(
         membership,
-        {"$set": {"busy": blocks, "busySyncedAt": synced_at}},
+        {
+            "$set": {
+                "busy": blocks,
+                "busySyncedAt": synced_at,
+                # Each person uses one method: syncing replaces typed times.
+                "available": [],
+                "sharedAt": None,
+                **join_fields(name),
+            },
+        },
+        upsert=True,
     )
 
     return JsonResponse({

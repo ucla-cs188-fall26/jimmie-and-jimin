@@ -17,7 +17,15 @@ export function describeRange(range, timeZone) {
 }
 
 // Shows the locked-in time. The organizer can unlock it to pick another.
-export default function FinalTime({ token, event, isOrganizer, onChanged }) {
+export default function FinalTime({
+  token,
+  event,
+  isOrganizer,
+  onChanged,
+  changing = false,
+  onStartChange,
+  onCancelChange,
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -63,20 +71,40 @@ export default function FinalTime({ token, event, isOrganizer, onChanged }) {
 
       {error && <p className="error" role="alert">{error}</p>}
 
-      {isOrganizer && (
+      {isOrganizer && !changing && (
+        <button
+          type="button"
+          className="secondary"
+          onClick={onStartChange}
+        >
+          Change time
+        </button>
+      )}
+
+      {isOrganizer && changing && (
         <>
-          <button
-            type="button"
-            className="secondary"
-            onClick={unlock}
-            disabled={busy}
-          >
-            {busy ? 'Unlocking…' : 'Change time'}
-          </button>
           <p className="small">
-            Changing the time unlocks it so you can pick another one from
-            the suggestions below.
+            Pick a new time from the suggestions below. This time stays
+            locked in until you pick another one.
           </p>
+          <div className="button-row">
+            <button
+              type="button"
+              className="secondary"
+              onClick={onCancelChange}
+              disabled={busy}
+            >
+              Keep this time
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              onClick={unlock}
+              disabled={busy}
+            >
+              {busy ? 'Clearing…' : 'Clear final time'}
+            </button>
+          </div>
         </>
       )}
     </section>

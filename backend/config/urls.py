@@ -4,6 +4,7 @@ from django.urls import path
 from api import auth_views, calendar_views, google_auth_views
 from api.availability_views import availability
 from api.event_delete_views import delete_event
+from api.event_type_views import event_types, guess, update_schedule
 from api.final_time_views import final_time
 from api.group_calendar_views import group_calendar, sync_busy
 from api.suggestion_views import suggestions
@@ -26,6 +27,8 @@ urlpatterns = [
 
     path("api/invites/<str:token>/suggestions", suggestions),
 
+    path("api/event-types", event_types),
+    path("api/event-types/guess", guess),
     path("api/events", events),
     path("api/events/joined", joined_events),
     path("api/events/<str:event_id>", delete_event),
@@ -52,6 +55,7 @@ urlpatterns = [
     ),
 
     path("api/invites/<str:token>/final", final_time),
+    path("api/invites/<str:token>/schedule", update_schedule),
     path("api/invites/<str:token>/busy", sync_busy),
     path("api/invites/<str:token>/group-calendar", group_calendar),
 

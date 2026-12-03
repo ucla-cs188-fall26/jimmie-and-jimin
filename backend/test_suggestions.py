@@ -48,7 +48,7 @@ class SuggestionsTests(unittest.TestCase):
 
     def test_ties_and_window(self):
         r = self.result([person("A", [("08:00", "23:00")])])
-        self.assertEqual([s["start"] for s in r["slots"]], ["2026-12-10T20:00:00+00:00", "2026-12-10T20:30:00+00:00", "2026-12-10T21:00:00+00:00"])
+        self.assertEqual([s["start"] for s in r["slots"]], ["2026-12-10T20:00:00+00:00", "2026-12-10T21:00:00+00:00", "2026-12-10T22:00:00+00:00"])
         self.assertEqual(self.result([person("A", [("19:30", "23:00")])])["slots"], [])
 
     def test_bad_legacy_data(self):

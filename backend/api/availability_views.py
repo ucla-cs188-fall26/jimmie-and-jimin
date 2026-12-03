@@ -6,6 +6,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from .db import db
+from .joining import clean_name, join_fields, name_required
 
 
 @require_http_methods(["GET", "PUT"])
@@ -36,18 +37,25 @@ def availability(request, token):
             "name": attendee["name"] if attendee else "",
             "available": attendee.get("available", []) if attendee else [],
             "sharedAt": attendee.get("sharedAt") if attendee else None,
+            "calendarSynced": bool(attendee and attendee.get("busySyncedAt")),
         })
-
-    if attendee is None:
-        return JsonResponse(
-            {"error": "Join the event before saving availability."},
-            status=403,
-        )
 
     try:
         data = json.loads(request.body)
 
         if not isinstance(data, dict):
+            raise ValueError
+    except (ValueError, UnicodeDecodeError):
+        data = None
+
+    # New people send their name and are added only if the save works.
+    name = clean_name((data or {}).get("name"))
+
+    if attendee is None and name is None:
+        return name_required()
+
+    try:
+        if data is None:
             raise ValueError
 
         available = data.get("available")
@@ -111,8 +119,14 @@ def availability(request, token):
                 "available": cleaned,
                 "availabilityTimeZone": event["timeZone"],
                 "sharedAt": shared_at,
-            }
+                # Each person uses one method: typed times replace a synced
+                # calendar.
+                "busy": [],
+                **join_fields(name),
+            },
+            "$unset": {"busySyncedAt": ""},
         },
+        upsert=True,
     )
 
     return JsonResponse({

@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 
-export default function AvailabilityForm({ token, event, onSaved }) {
+export default function AvailabilityForm({
+  token,
+  event,
+  defaultName = '',
+  onSaved,
+  onUseCalendar,
+}) {
   const [name, setName] = useState('');
   const [available, setAvailable] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [calendarSynced, setCalendarSynced] = useState(false);
 
   const monthStart = `${event.month}-01`;
   const now = new Date();
@@ -23,8 +30,9 @@ export default function AvailabilityForm({ token, event, onSaved }) {
     api.getAvailability(token)
       .then((data) => {
         if (!ignore) {
-          setName(data.name);
+          setName(data.name || defaultName);
           setAvailable(data.available);
+          setCalendarSynced(Boolean(data.calendarSynced));
         }
       })
       .catch((err) => {
@@ -62,8 +70,8 @@ export default function AvailabilityForm({ token, event, onSaved }) {
     setError('');
 
     try {
-      await api.joinEvent(token, name.trim());
-      await api.saveAvailability(token, available);
+      // Joins and saves in one step, so nobody is half-joined.
+      await api.saveAvailability(token, available, name.trim());
       onSaved();
     } catch (err) {
       setError(err.message);
@@ -80,14 +88,22 @@ export default function AvailabilityForm({ token, event, onSaved }) {
     <form className="panel form" onSubmit={submit}
       style={{ marginBottom: 24 }}>
       <div>
-        <h2>When are you available?</h2>
+        <span className="eyebrow">NO GOOGLE CALENDAR?</span>
+        <h2>When are you free?</h2>
         <p>
-          Add dates and time ranges for {event.month}.
+          Add the dates and times you could make it in {event.month}.
+          Suggested times only count you during these times.
           All times are in {event.timeZone}.
         </p>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
+
+      {calendarSynced && (
+        <p className="small">
+          You synced your Google Calendar. Saving times here replaces it.
+        </p>
+      )}
 
       <label>
         Your display name
@@ -159,8 +175,22 @@ export default function AvailabilityForm({ token, event, onSaved }) {
       )}
 
       <button type="submit" disabled={busy || !name.trim()}>
-        {busy ? 'Saving…' : 'Join and save availability'}
+        {busy ? 'Saving…' : 'Save my free times'}
       </button>
+
+      {onUseCalendar && (
+        <p className="small switch-method">
+          Have Google Calendar?{' '}
+          <button
+            type="button"
+            className="text-button"
+            onClick={onUseCalendar}
+            disabled={busy}
+          >
+            Use my Google Calendar instead
+          </button>
+        </p>
+      )}
     </form>
   );
 }

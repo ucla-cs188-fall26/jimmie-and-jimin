@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import { api } from '../services/api.js';
+import ScheduleEditor, { scheduleProblem } from './ScheduleEditor.jsx';
 
 function currentMonth(timeZone) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -13,6 +16,13 @@ function currentMonth(timeZone) {
   return `${get('year')}-${get('month')}`;
 }
 
+function pick(preset) {
+  if (!preset) return null;
+
+  const { type, windowStart, windowEnd, durationMinutes, days } = preset;
+  return { type, windowStart, windowEnd, durationMinutes, days };
+}
+
 export default function CreateEventForm({ onCreate, busy }) {
   const [fields, setFields] = useState(() => ({
     name: '',
@@ -20,6 +30,64 @@ export default function CreateEventForm({ onCreate, busy }) {
     month: currentMonth('America/Los_Angeles'),
     timeZone: 'America/Los_Angeles',
   }));
+
+  const [presets, setPresets] = useState([]);
+  const [schedule, setSchedule] = useState(null);
+  const [source, setSource] = useState('');
+  const [guessing, setGuessing] = useState(false);
+  // Once the organizer picks settings themselves, stop guessing over them.
+  const chosenByHand = useRef(false);
+
+  useEffect(() => {
+    api.getEventTypes()
+      .then((result) => {
+        setPresets(result.presets);
+        const hangout = result.presets.find((p) => p.type === 'hangout');
+        setSchedule((current) => current || pick(hangout));
+        setSource((current) => current || 'default');
+      })
+      .catch(() => {
+        // Without presets the server still guesses when the event is created.
+      });
+  }, []);
+
+  // Guess the kind of event from the name, once the organizer pauses typing.
+  useEffect(() => {
+    const name = fields.name.trim();
+
+    if (chosenByHand.current || name.length < 3) return undefined;
+
+    let ignore = false;
+
+    const timer = setTimeout(() => {
+      setGuessing(true);
+
+      api.guessEventType(name, fields.description.trim())
+        .then((result) => {
+          if (!ignore && !chosenByHand.current) {
+            setSchedule(result.schedule);
+            setSource(result.source);
+          }
+        })
+        .catch(() => {
+          // Keep the current settings; the organizer can still pick.
+        })
+        .finally(() => {
+          if (!ignore) setGuessing(false);
+        });
+    }, 700);
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [fields.name, fields.description]);
+
+  function changeSchedule(next) {
+    chosenByHand.current = true;
+    setSchedule(next);
+    setSource('');
+  }
 
   function update(e) {
     const { name, value } = e.target;
@@ -45,8 +113,14 @@ export default function CreateEventForm({ onCreate, busy }) {
       return;
     }
 
+    if (schedule && scheduleProblem(schedule)) {
+      return;
+    }
+
     await onCreate({
       ...fields,
+      // null lets the server guess (e.g. if presets failed to load).
+      schedule: schedule || null,
       name: fields.name.trim(),
       description: fields.description.trim(),
     });
@@ -88,6 +162,22 @@ export default function CreateEventForm({ onCreate, busy }) {
         />
       </label>
 
+      {schedule && (
+        <div className="schedule-block">
+          <span className="schedule-heading">
+            When could it happen?
+            {guessing && <small> Thinking…</small>}
+          </span>
+          <ScheduleEditor
+            presets={presets}
+            schedule={schedule}
+            onChange={changeSchedule}
+            source={source}
+            disabled={busy}
+          />
+        </div>
+      )}
+
       <div className="two-columns">
         <label>
           Current month
@@ -126,7 +216,11 @@ export default function CreateEventForm({ onCreate, busy }) {
 
       <button
         type="submit"
-        disabled={busy || !fields.name.trim()}
+        disabled={
+          busy ||
+          !fields.name.trim() ||
+          Boolean(schedule && scheduleProblem(schedule))
+        }
       >
         {busy ? 'Creating…' : 'Create event →'}
       </button>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
+import { clockLabel, durationLabel } from './ScheduleEditor.jsx';
 
 function displaySlot(slot, timeZone) {
   const date = new Intl.DateTimeFormat('en-US', {
@@ -49,7 +50,11 @@ export default function BestTimes({ token, refreshKey, finalTime, onPicked }) {
     <section className="panel best-times" aria-labelledby="best-times-title">
       <span className="eyebrow">LESS GUESSWORK</span>
       <h2 id="best-times-title">Suggested times</h2>
-      <p>One-hour options ranked by how many people can attend.</p>
+      <p>
+        {data
+          ? `${durationLabel(data.durationMinutes)} options between ${clockLabel(data.searchStart)} and ${clockLabel(data.searchEnd)}${data.days === 'any' ? '' : `, ${data.days} only`}, ranked by how many people can come.`
+          : 'Options ranked by how many people can come.'}
+      </p>
       {pickError && <p className="error" role="alert">{pickError}</p>}
       {loading ? <p role="status">Finding your group’s best times…</p> : error ? (
         <div className="error" role="alert">
@@ -76,6 +81,7 @@ export default function BestTimes({ token, refreshKey, finalTime, onPicked }) {
                     <p className="best-time-clock"><time dateTime={slot.start}>{label.time}</time></p>
                     <p><strong>Available:</strong> {slot.availableNames.join(', ')}</p>
                     {slot.unavailableNames.length > 0 && <p><strong>Unavailable:</strong> {slot.unavailableNames.join(', ')}</p>}
+                    {slot.tightCount > 0 && <p className="small">Tight for {slot.tightCount} {slot.tightCount === 1 ? 'person' : 'people'}: right next to another plan.</p>}
                     {finalTime && new Date(finalTime.start).getTime() === new Date(slot.start).getTime() ? (
                       <span className="badge">✓ Chosen</span>
                     ) : (
@@ -105,9 +111,10 @@ export default function BestTimes({ token, refreshKey, finalTime, onPicked }) {
             <p className="notice"><strong>Still waiting:</strong> {data.unknownNames.join(', ')}. Their availability is unknown.</p>
           )}
           <p className="small best-times-rules">
-            Searches noon–8 PM in the event’s time zone, starting every 30 minutes.
-            Ties favor earlier times. Options may overlap. The organizer counts only after joining and submitting.
-            Use Refresh plans to load updates. Suggestions do not finalize a booking.
+            Uses everyone’s synced calendar and any times they typed in. Ties go to times
+            with breathing room around people’s other plans, then the soonest. Options never
+            overlap. People who haven’t synced or shared count as unknown, not unavailable.
+            Change the hours in “When could it happen?” above.
           </p>
         </>
       )}

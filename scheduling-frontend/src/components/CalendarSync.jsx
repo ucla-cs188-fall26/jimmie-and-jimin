@@ -9,23 +9,43 @@ import { api } from '../services/api.js';
 // Remembers "sync as soon as I'm back from Google" across the redirect.
 const PENDING_KEY = 'gather.syncAfterConnect';
 
-function remember(token) {
-  try { sessionStorage.setItem(PENDING_KEY, token); } catch { /* optional */ }
+// The name is kept too: you only join once the sync works, after Google.
+function remember(token, name) {
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ token, name }));
+  } catch { /* optional */ }
 }
 
-function takePending(token) {
+// True while we're waiting to sync this event after Google (not consumed).
+export function hasPendingSync(token) {
   try {
-    const match = sessionStorage.getItem(PENDING_KEY) === token;
-    sessionStorage.removeItem(PENDING_KEY);
-    return match;
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null');
+    return Boolean(saved && saved.token === token);
   } catch {
     return false;
   }
 }
 
+// The saved name if we were waiting to sync this event, else null.
+function takePending(token) {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_KEY) || 'null');
+    sessionStorage.removeItem(PENDING_KEY);
+    return saved && saved.token === token ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 // Lets someone in the event share when they're busy, straight from Google
 // Calendar. Only busy times are shared, never what the events are.
-export default function CalendarSync({ token, onSynced }) {
+export default function CalendarSync({
+  token,
+  defaultName = '',
+  onSynced,
+  hasTypedTimes = false,
+  onUseManual,
+}) {
   const [name, setName] = useState('');
   const [joined, setJoined] = useState(false);
   const [connected, setConnected] = useState(false);
@@ -34,13 +54,15 @@ export default function CalendarSync({ token, onSynced }) {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
 
-  async function runSync() {
+  // joinName: sent only when joining; the server adds you if this works.
+  async function runSync(joinName) {
     setBusy(true);
     setError('');
     setDone('');
 
     try {
-      const result = await api.syncBusy(token);
+      const result = await api.syncBusy(token, joinName);
+      setJoined(true);
       setDone(
         `Synced. ${result.busy.length} busy ` +
         `${result.busy.length === 1 ? 'block' : 'blocks'} shared.`
@@ -63,18 +85,20 @@ export default function CalendarSync({ token, onSynced }) {
     Promise.all([api.getAvailability(token), api.calendarStatus()])
       .then(([me, status]) => {
         if (ignore) return;
-        setName(me.name || '');
+        setName(me.name || defaultName);
         setJoined(Boolean(me.name));
         setConnected(status.connected);
         setReady(true);
 
-        const wasWaiting = takePending(token);
+        const pending = takePending(token);
+
+        if (pending && !me.name && pending.name) setName(pending.name);
 
         if (result && !result.ok) {
           setError(result.message);
-        } else if (wasWaiting && status.connected && me.name) {
-          // Just came back from Google: finish the sync automatically.
-          runSync();
+        } else if (pending && status.connected) {
+          // Just came back from Google: join and sync in one step.
+          runSync(me.name ? undefined : pending.name);
         }
       })
       .catch((err) => {
@@ -86,30 +110,25 @@ export default function CalendarSync({ token, onSynced }) {
     };
   }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The signed-in user's name can arrive after this panel loads.
+  useEffect(() => {
+    if (!joined && defaultName) {
+      setName((current) => current || defaultName);
+    }
+  }, [defaultName, joined]);
+
   async function onClick() {
-    setBusy(true);
-    setError('');
-    setDone('');
+    const joinName = joined ? undefined : name.trim();
 
-    try {
-      // Join first: the page leaves for Google and comes back after this.
-      if (!joined) {
-        await api.joinEvent(token, name.trim());
-        setJoined(true);
-      }
-
-      if (!connected) {
-        remember(token);
-        startCalendarConnect(window.location.hash || '#home');
-        return;
-      }
-    } catch (err) {
-      setError(err.message);
-      setBusy(false);
+    if (!connected) {
+      // Off to Google; we join and sync when they come back.
+      setBusy(true);
+      remember(token, joinName);
+      startCalendarConnect(window.location.hash || '#home');
       return;
     }
 
-    await runSync();
+    await runSync(joinName);
   }
 
   return (
@@ -138,6 +157,13 @@ export default function CalendarSync({ token, onSynced }) {
         </label>
       )}
 
+      {hasTypedTimes && (
+        <p className="small">
+          You typed in your free times by hand. Syncing your calendar replaces
+          them.
+        </p>
+      )}
+
       <button
         type="button"
         onClick={onClick}
@@ -151,6 +177,15 @@ export default function CalendarSync({ token, onSynced }) {
               ? joined ? 'Connect and sync my calendar' : 'Join and sync my calendar'
               : joined ? 'Sync my calendar again' : 'Join and sync my calendar'}
       </button>
+
+      {onUseManual && (
+        <p className="small switch-method">
+          Don’t use Google Calendar?{' '}
+          <button type="button" className="text-button" onClick={onUseManual}>
+            Add the times you’re free by hand
+          </button>
+        </p>
+      )}
     </section>
   );
 }

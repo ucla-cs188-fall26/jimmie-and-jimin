@@ -42,8 +42,23 @@ function groupByDate(available) {
     }));
 }
 
-function hasSubmitted(person) {
+function typedTimes(person) {
   return Boolean(person.sharedAt) && Array.isArray(person.available);
+}
+
+function syncedCalendar(person) {
+  return Boolean(person.busySyncedAt);
+}
+
+// Someone has shared if they typed in times or synced Google Calendar,
+// the same rule the suggested times use.
+function hasSubmitted(person) {
+  return typedTimes(person) || syncedCalendar(person);
+}
+
+function syncedLabel(person) {
+  const count = (person.busy || []).length;
+  return `Synced Google Calendar · ${count} busy ${count === 1 ? 'block' : 'blocks'} this month`;
 }
 
 export default function OrganizerAvailability({ attendees, timeZone }) {
@@ -51,8 +66,10 @@ export default function OrganizerAvailability({ attendees, timeZone }) {
     (a, b) => a.name.localeCompare(b.name)
   );
 
-  const sharedCount = people.filter(hasSubmitted).length;
-  const waitingCount = people.length - sharedCount;
+  // People join by sharing, so everyone here has synced or typed times
+  // (except anyone who joined before that rule existed).
+  const syncedCount = people.filter(syncedCalendar).length;
+  const typedCount = people.filter(typedTimes).length;
 
   return (
     <section className="organizer-availability">
@@ -61,7 +78,7 @@ export default function OrganizerAvailability({ attendees, timeZone }) {
           <span className="eyebrow">YOUR GROUP</span>
           <h2>Who’s free, and when?</h2>
           <p>
-            Everyone’s submitted times, grouped by person and date.
+            Who has synced their calendar or typed in their free times.
           </p>
         </div>
 
@@ -77,13 +94,13 @@ export default function OrganizerAvailability({ attendees, timeZone }) {
         </div>
 
         <div className="availability-stat">
-          <strong>{sharedCount}</strong>
-          <span>Shared availability</span>
+          <strong>{syncedCount}</strong>
+          <span>Synced Google Calendar</span>
         </div>
 
         <div className="availability-stat">
-          <strong>{waitingCount}</strong>
-          <span>Still waiting</span>
+          <strong>{typedCount}</strong>
+          <span>Typed in their times</span>
         </div>
       </div>
 
@@ -98,6 +115,8 @@ export default function OrganizerAvailability({ attendees, timeZone }) {
         <div className="availability-people">
           {people.map((person) => {
             const submitted = hasSubmitted(person);
+            const typed = typedTimes(person);
+            const synced = syncedCalendar(person);
             const days = groupByDate(person.available || []);
             const hasTimes = days.length > 0;
 
@@ -114,7 +133,9 @@ export default function OrganizerAvailability({ attendees, timeZone }) {
                   <div className="person-title">
                     <h3>{person.name}</h3>
                     <p>
-                      {submitted
+                      {!typed && synced
+                        ? syncedLabel(person)
+                        : submitted
                         ? hasTimes
                           ? `${days.length} ${
                               days.length === 1 ? 'day' : 'days'
@@ -131,13 +152,18 @@ export default function OrganizerAvailability({ attendees, timeZone }) {
                         : 'availability-status waiting'
                     }
                   >
-                    {submitted ? 'Shared' : 'Waiting'}
+                    {!submitted ? 'Waiting' : synced && !typed ? 'Calendar synced' : 'Shared'}
                   </span>
                 </div>
 
                 {!submitted ? (
                   <div className="availability-note">
-                    Hasn’t shared availability yet.
+                    Hasn’t synced a calendar or shared times yet.
+                  </div>
+                ) : !typed ? (
+                  <div className="availability-note">
+                    Counted as free whenever their calendar isn’t busy. Their
+                    busy times show on the group calendar above.
                   </div>
                 ) : !hasTimes ? (
                   <div className="availability-note">

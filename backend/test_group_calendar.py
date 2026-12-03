@@ -113,12 +113,40 @@ class GroupCalendarViewTests(unittest.TestCase):
     def test_organizer_can_view_without_joining(self):
         self.assertEqual(self.get(1).status_code, 200)
 
-    def test_sync_requires_joining(self):
+    def test_new_person_must_send_a_name(self):
         self.attendees.find_one.return_value = None
         request = RequestFactory().post("/api/invites/t/busy")
         request.user = SimpleNamespace(is_authenticated=True, pk=5)
-        self.assertEqual(views.sync_busy(request, "t").status_code, 403)
+        response = views.sync_busy(request, "t")
+        self.assertEqual(response.status_code, 400)
+        self.attendees.update_one.assert_not_called()
 
+    def test_new_person_joins_only_when_sync_works(self):
+        self.attendees.find_one.return_value = None
+        request = RequestFactory().post(
+            "/api/invites/t/busy", data='{"name": " Sam "}',
+            content_type="application/json")
+        request.user = SimpleNamespace(is_authenticated=True, pk=5)
+
+        # Not connected to Google: nothing is saved, so they don't join.
+        with patch.object(views, "google_access_token", return_value=None):
+            self.assertEqual(views.sync_busy(request, "t").status_code, 403)
+        self.attendees.update_one.assert_not_called()
+
+        google = MagicMock(status_code=200)
+        google.json.return_value = {"calendars": {"primary": {"busy": [
+            {"start": "2026-12-05T20:00:00Z", "end": "2026-12-05T21:00:00Z"}]}}}
+        with patch.object(views, "google_access_token", return_value="tok"), \
+                patch.object(views.requests, "post", return_value=google):
+            self.assertEqual(views.sync_busy(request, "t").status_code, 200)
+
+        query, update = self.attendees.update_one.call_args[0]
+        self.assertEqual(query, {"eventId": EVENT["eventId"], "attendeeId": "5"})
+        self.assertEqual(update["$set"]["name"], "Sam")
+        # Syncing replaces typed times.
+        self.assertEqual(update["$set"]["available"], [])
+        self.assertIsNone(update["$set"]["sharedAt"])
+        self.assertTrue(self.attendees.update_one.call_args.kwargs["upsert"])
 
 if __name__ == "__main__":
     unittest.main()

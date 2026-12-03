@@ -57,6 +57,24 @@ export const api = {
     return request('/api/events/joined');
   },
 
+  getEventTypes() {
+    return request('/api/event-types');
+  },
+
+  guessEventType(name, description) {
+    return request('/api/event-types/guess', {
+      method: 'POST',
+      body: JSON.stringify({ name, description }),
+    });
+  },
+
+  updateSchedule(token, schedule) {
+    return request(`${invitePath(token)}/schedule`, {
+      method: 'PUT',
+      body: JSON.stringify({ schedule }),
+    });
+  },
+
   createEvent(fields) {
     return request('/api/events', {
       method: 'POST',
@@ -108,10 +126,11 @@ export const api = {
     return request(`${invitePath(token)}/availability`);
   },
 
-  saveAvailability(token, available) {
+  // name: only needed when joining; you're added only if this saves.
+  saveAvailability(token, available, name) {
     return request(`${invitePath(token)}/availability`, {
       method: 'PUT',
-      body: JSON.stringify({ available }),
+      body: JSON.stringify(name ? { available, name } : { available }),
     });
   },
 
@@ -139,8 +158,12 @@ export const api = {
     return request(`/api/calendar/events?${query}`);
   },
 
-  syncBusy(token) {
-    return request(`${invitePath(token)}/busy`, { method: 'POST' });
+  // name: only needed when joining; you're added only if the sync works.
+  syncBusy(token, name) {
+    return request(`${invitePath(token)}/busy`, {
+      method: 'POST',
+      body: JSON.stringify(name ? { name } : {}),
+    });
   },
 
   getGroupCalendar(token) {
