@@ -12,6 +12,7 @@ from .calendar_views import (
     tokens,
 )
 from .db import db
+from .names import label_duplicates
 from .joining import clean_name, join_fields, name_required, read_body
 
 FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy"
@@ -201,6 +202,6 @@ def group_calendar(request, token):
                 "synced": bool(person.get("busySyncedAt")),
                 "isYou": person.get("attendeeId") == me,
             }
-            for person in attendees
+            for person in label_duplicates(attendees)
         ],
     })

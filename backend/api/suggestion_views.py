@@ -2,6 +2,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
 from .db import db
+from .names import label_duplicates
 from .suggestions import recommend_times
 
 
@@ -20,4 +21,4 @@ def suggestions(request, token):
     attendees = list(db["attendees"].find(
         {"eventId": event["eventId"]}, {"_id": 0}
     ))
-    return JsonResponse(recommend_times(event, attendees))
+    return JsonResponse(recommend_times(event, label_duplicates(attendees)))

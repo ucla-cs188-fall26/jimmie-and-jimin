@@ -216,8 +216,8 @@ export default function GroupCalendar({ token, refreshKey }) {
       </p>
 
       <ul className="gc-legend">
-        {people.map((person) => (
-          <li key={person.name + person.isYou}>
+        {people.map((person, index) => (
+          <li key={index}>
             <span className="gc-swatch" style={{ background: person.color }} />
             {person.name}
             {person.isYou ? ' (you)' : ''}

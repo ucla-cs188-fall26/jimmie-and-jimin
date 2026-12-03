@@ -15,6 +15,7 @@ from django.views.decorators.http import (
 from .db import db
 from .event_type_views import guess_schedule
 from .event_types import clean_schedule
+from .names import label_duplicates
 
 
 @require_GET
@@ -196,7 +197,7 @@ def event_dashboard(request, token):
     )
 
     return JsonResponse({
-        "attendees": attendees
+        "attendees": label_duplicates(attendees)
     })
 
 
