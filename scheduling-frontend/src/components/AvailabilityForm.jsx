@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
+import { dateKeyInZone } from '../lib/dates.js';
 
 export default function AvailabilityForm({
   token,
@@ -16,8 +17,7 @@ export default function AvailabilityForm({
   const [calendarSynced, setCalendarSynced] = useState(false);
 
   const monthStart = `${event.month}-01`;
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = dateKeyInZone(event.timeZone);
   // Past days can't be suggested, so don't offer them for new times.
   const firstDay = today > monthStart ? today : monthStart;
   const [year, month] = event.month.split('-').map(Number);

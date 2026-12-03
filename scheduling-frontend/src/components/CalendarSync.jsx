@@ -52,22 +52,16 @@ export default function CalendarSync({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState('');
 
   // joinName: sent only when joining; the server adds you if this works.
   async function runSync(joinName) {
     setBusy(true);
     setError('');
-    setDone('');
-
     try {
       const result = await api.syncBusy(token, joinName);
       setJoined(true);
-      setDone(
-        `Synced. ${result.busy.length} busy ` +
-        `${result.busy.length === 1 ? 'block' : 'blocks'} shared.`
-      );
-      if (onSynced) onSynced();
+      const count = result.busy.length;
+      onSynced?.(`Google Calendar synced. Shared ${count} busy ${count === 1 ? 'block' : 'blocks'}.`);
     } catch (err) {
       setError(err.message);
       if (/Reconnect|Connect your Google/.test(err.message)) {
@@ -80,11 +74,12 @@ export default function CalendarSync({
 
   useEffect(() => {
     let ignore = false;
-    const result = takeCalendarResult();
-
     Promise.all([api.getAvailability(token), api.calendarStatus()])
       .then(([me, status]) => {
         if (ignore) return;
+        // The first development-mode effect can be cleaned up before its
+        // requests finish. Let the active effect read the one-time result.
+        const result = takeCalendarResult();
         setName(me.name || defaultName);
         setJoined(Boolean(me.name));
         setConnected(status.connected);
@@ -99,10 +94,15 @@ export default function CalendarSync({
         } else if (pending && status.connected) {
           // Just came back from Google: join and sync in one step.
           runSync(me.name ? undefined : pending.name);
+        } else if (result?.ok && !status.connected) {
+          setError('Google Calendar did not stay connected. Try connecting again.');
         }
       })
       .catch((err) => {
-        if (!ignore) setError(err.message);
+        if (ignore) return;
+        const result = takeCalendarResult();
+        if (result && !result.ok) takePending(token);
+        setError(result && !result.ok ? result.message : err.message);
       });
 
     return () => {
@@ -143,7 +143,6 @@ export default function CalendarSync({
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
-      {done && <p className="success" role="status">{done}</p>}
 
       {!joined && (
         <label>

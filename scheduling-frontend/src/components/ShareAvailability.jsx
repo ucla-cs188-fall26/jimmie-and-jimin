@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { api } from '../services/api.js';
+import { dateKeyInZone, monthLabel } from '../lib/dates.js';
 import AvailabilityForm from './AvailabilityForm.jsx';
 import CalendarSync, { hasPendingSync } from './CalendarSync.jsx';
 
@@ -10,8 +11,11 @@ import CalendarSync, { hasPendingSync } from './CalendarSync.jsx';
 export default function ShareAvailability({ token, event, defaultName, onShared }) {
   const [mode, setMode] = useState(null); // null while checking
   const [hasTypedTimes, setHasTypedTimes] = useState(false);
+  const monthHasEnded = event.month < dateKeyInZone(event.timeZone).slice(0, 7);
 
   useEffect(() => {
+    if (monthHasEnded) return;
+
     let ignore = false;
 
     api.getAvailability(token)
@@ -29,7 +33,16 @@ export default function ShareAvailability({ token, event, defaultName, onShared 
     return () => {
       ignore = true;
     };
-  }, [token]);
+  }, [token, monthHasEnded]);
+
+  if (monthHasEnded) {
+    return (
+      <section className="panel" style={{ marginBottom: 24 }}>
+        <h2>Availability is closed</h2>
+        <p>This event was scheduled for {monthLabel(event.month)}. Create a new event or use a current invite to share availability.</p>
+      </section>
+    );
+  }
 
   if (mode === null) return null;
 
@@ -54,9 +67,9 @@ export default function ShareAvailability({ token, event, defaultName, onShared 
       defaultName={defaultName}
       hasTypedTimes={hasTypedTimes}
       onUseManual={() => setMode('manual')}
-      onSynced={() => {
+      onSynced={(text) => {
         setHasTypedTimes(false);
-        onShared();
+        onShared(text);
       }}
     />
   );
