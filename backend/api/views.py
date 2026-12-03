@@ -12,6 +12,8 @@ from django.views.decorators.http import (
     require_http_methods,
 )
 
+from pymongo import ReturnDocument
+
 from .db import db
 from .event_type_views import guess_schedule
 from .event_types import clean_schedule
@@ -48,7 +50,7 @@ def events(request):
         saved_events = list(
             db["events"].find(
                 {"organizerId": organizer_id},
-                {"_id": 0},
+                {"_id": 0, "chatMessages": 0, "organizerRsvp": 0},
             )
         )
 
@@ -152,7 +154,7 @@ def invite_details(request, token):
     # Anyone with the invite link can read event details.
     event = db["events"].find_one(
         {"inviteToken": token},
-        {"_id": 0, "organizerId": 0},
+        {"_id": 0, "organizerId": 0, "chatMessages": 0, "organizerRsvp": 0},
     )
 
     if event is None:
@@ -250,7 +252,7 @@ def join_event(request, token):
         "attendeeId": str(request.user.pk),
     }
 
-    db["attendees"].update_one(
+    attendee = db["attendees"].find_one_and_update(
         membership,
         {
             "$set": {
@@ -262,11 +264,8 @@ def join_event(request, token):
             },
         },
         upsert=True,
-    )
-
-    attendee = db["attendees"].find_one(
-        membership,
-        {"_id": 0},
+        projection={"_id": 0},
+        return_document=ReturnDocument.AFTER,
     )
 
     return JsonResponse(attendee)

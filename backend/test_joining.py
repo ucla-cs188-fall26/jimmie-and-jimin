@@ -62,9 +62,19 @@ class JoinOnSaveTests(unittest.TestCase):
         self.assertIn("busySyncedAt", update["$unset"])
 
     def test_existing_member_can_save_without_name(self):
-        self.attendees.find_one.return_value = {"name": "Sam"}
+        self.attendees.find_one.return_value = {"_id": "membership", "name": "Sam"}
+        self.attendees.update_one.return_value.matched_count = 1
         self.assertEqual(self.put({"available": TIMES}).status_code, 200)
-        self.assertNotIn("name", self.attendees.update_one.call_args[0][1]["$set"])
+        query, update = self.attendees.update_one.call_args.args
+        self.assertEqual(query, {"_id": "membership"})
+        self.assertNotIn("name", update["$set"])
+        self.assertFalse(self.attendees.update_one.call_args.kwargs.get("upsert"))
+
+    def test_save_does_not_restore_a_membership_removed_during_the_request(self):
+        self.attendees.find_one.return_value = {"_id": "membership", "name": "Sam"}
+        self.attendees.update_one.return_value.matched_count = 0
+        self.assertEqual(self.put({"name": "Sam", "available": TIMES}).status_code, 409)
+        self.assertFalse(self.attendees.update_one.call_args.kwargs.get("upsert"))
 
 
 if __name__ == "__main__":

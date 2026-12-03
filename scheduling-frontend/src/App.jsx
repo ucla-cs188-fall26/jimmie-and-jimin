@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import AccountPanel from './components/AccountPanel.jsx';
 import CalendarPanel from './components/CalendarPanel.jsx';
+import EventSocial from './components/EventSocial.jsx';
+import LeaveEventButton from './components/LeaveEventButton.jsx';
 import GroupCalendar from './components/GroupCalendar.jsx';
 import ShareAvailability from './components/ShareAvailability.jsx';
 import LoginPage from './components/LoginPage.jsx';
@@ -203,7 +205,7 @@ export default function App() {
   async function deleteEvent() {
     const confirmed = window.confirm(
       `Delete “${event.name}”? This also removes everyone’s ` +
-      'availability and the invite link will stop working. ' +
+      'availability and chat messages. The invite link will stop working. ' +
       'This can’t be undone.'
     );
 
@@ -426,7 +428,26 @@ export default function App() {
                   </button>
                 </div>
               )}
+              {route.page === 'invite' && user && (
+                <LeaveEventButton
+                  key={`${route.token}-${user.userId}`}
+                  token={route.token}
+                  eventName={event.name}
+                  onLeft={() => {
+                    keepMessage.current = true;
+                    setMessage('You left the event.');
+                    setActiveTab('joined');
+                    go('home');
+                  }}
+                />
+              )}
             </section>
+
+            <EventSocial
+              key={`${route.token}-${user?.userId || 'guest'}`}
+              token={route.token}
+              userId={user?.userId}
+            />
 
             {route.page === 'invite' && (
               <>

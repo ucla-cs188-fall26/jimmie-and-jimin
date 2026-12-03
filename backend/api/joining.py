@@ -39,3 +39,20 @@ def name_required():
 def join_fields(name):
     """Fields to $set on save: the name, when one was sent."""
     return {"name": name} if name else {}
+
+
+def save_sharing(attendees, membership, attendee, update):
+    # A save from an existing attendee must not restore their membership if
+    # they left while the request was running, or edit a new membership.
+    if attendee is None:
+        attendees.update_one(membership, update, upsert=True)
+        return None
+
+    result = attendees.update_one({"_id": attendee["_id"]}, update)
+    if not result.matched_count:
+        return JsonResponse(
+            {"error": "Your event membership changed. Open the invite again to rejoin."},
+            status=409,
+        )
+
+    return None

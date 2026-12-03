@@ -31,5 +31,6 @@ def delete_event(request, event_id):
     # failure part-way never leaves attendees pointing at a missing event.
     db["attendees"].delete_many({"eventId": event_id})
     db["events"].delete_one({"eventId": event_id})
+    db["directChats"].delete_many({"eventId": event_id})
 
     return JsonResponse({"deleted": True})

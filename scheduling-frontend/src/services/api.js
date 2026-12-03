@@ -36,9 +36,9 @@ async function request(path, options = {}) {
   });
 
   if (!response.ok) {
-    throw new Error(
-      data.error || `Request failed (${response.status}).`
-    );
+    const error = new Error(data.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
   }
 
   return data;
@@ -46,6 +46,11 @@ async function request(path, options = {}) {
 
 function invitePath(token) {
   return `/api/invites/${encodeURIComponent(token)}`;
+}
+
+function chatPath(token, recipientId) {
+  const group = `${invitePath(token)}/chat`;
+  return recipientId ? `${group}/direct/${encodeURIComponent(recipientId)}` : group;
 }
 
 export const api = {
@@ -122,6 +127,25 @@ export const api = {
     });
   },
 
+  getRsvps(token, signal) {
+    return request(`${invitePath(token)}/rsvps`, { signal });
+  },
+
+  setRsvp(token, status) {
+    return request(`${invitePath(token)}/rsvps`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  getMembership(token, signal) {
+    return request(`${invitePath(token)}/membership`, { signal });
+  },
+
+  leaveEvent(token) {
+    return request(`${invitePath(token)}/membership`, { method: 'DELETE' });
+  },
+
   getAvailability(token) {
     return request(`${invitePath(token)}/availability`);
   },
@@ -163,6 +187,17 @@ export const api = {
     return request(`${invitePath(token)}/busy`, {
       method: 'POST',
       body: JSON.stringify(name ? { name } : {}),
+    });
+  },
+
+  getChat(token, signal, recipientId) {
+    return request(chatPath(token, recipientId), { signal });
+  },
+
+  sendChatMessage(token, text, recipientId) {
+    return request(chatPath(token, recipientId), {
+      method: 'POST',
+      body: JSON.stringify({ text }),
     });
   },
 

@@ -6,7 +6,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from .db import db
-from .joining import clean_name, join_fields, name_required
+from .joining import clean_name, join_fields, name_required, save_sharing
 
 
 @require_http_methods(["GET", "PUT"])
@@ -30,7 +30,8 @@ def availability(request, token):
         "attendeeId": str(request.user.pk),
     }
 
-    attendee = db["attendees"].find_one(membership)
+    attendees = db["attendees"]
+    attendee = attendees.find_one(membership)
 
     if request.method == "GET":
         return JsonResponse({
@@ -112,8 +113,8 @@ def availability(request, token):
     cleaned.sort(key=lambda block: (block["date"], block["start"]))
     shared_at = datetime.now(timezone.utc).isoformat()
 
-    db["attendees"].update_one(
-        membership,
+    membership_error = save_sharing(
+        attendees, membership, attendee,
         {
             "$set": {
                 "available": cleaned,
@@ -126,8 +127,9 @@ def availability(request, token):
             },
             "$unset": {"busySyncedAt": ""},
         },
-        upsert=True,
     )
+    if membership_error is not None:
+        return membership_error
 
     return JsonResponse({
         "available": cleaned,

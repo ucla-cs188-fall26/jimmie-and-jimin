@@ -13,7 +13,7 @@ from .calendar_views import (
 )
 from .db import db
 from .names import label_duplicates
-from .joining import clean_name, join_fields, name_required, read_body
+from .joining import clean_name, join_fields, name_required, read_body, save_sharing
 
 FREEBUSY_URL = "https://www.googleapis.com/calendar/v3/freeBusy"
 MAX_BUSY_BLOCKS = 500
@@ -79,7 +79,9 @@ def sync_busy(request, token):
     body = read_body(request)
     name = clean_name((body or {}).get("name"))
 
-    if db["attendees"].find_one(membership) is None and name is None:
+    attendees = db["attendees"]
+    attendee = attendees.find_one(membership, {"_id": 1})
+    if attendee is None and name is None:
         return name_required()
 
     access_token = google_access_token(str(request.user.pk))
@@ -139,8 +141,8 @@ def sync_busy(request, token):
 
     synced_at = datetime.now(timezone.utc).isoformat()
 
-    db["attendees"].update_one(
-        membership,
+    membership_error = save_sharing(
+        attendees, membership, attendee,
         {
             "$set": {
                 "busy": blocks,
@@ -151,8 +153,9 @@ def sync_busy(request, token):
                 **join_fields(name),
             },
         },
-        upsert=True,
     )
+    if membership_error is not None:
+        return membership_error
 
     return JsonResponse({
         "busy": blocks,
