@@ -3,37 +3,136 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Gather | Project Website</title>
+  <title>Gather | CS 188 Project</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: #f5f6f0;
+      color: #25382d;
+      font: 1rem/1.65 system-ui, sans-serif;
+    }
+    .wrap { width: min(100% - 2rem, 68rem); margin-inline: auto; }
+    header { padding: 3.5rem 0 2rem; background: #214b39; color: #fff; }
+    h1 { margin: 0; font-size: clamp(3rem, 9vw, 5.5rem); line-height: 1.05; }
+    header p { max-width: 38rem; font-size: 1.15rem; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+    nav a { color: #fff; }
+    main { padding-block: 1rem 3rem; }
+    section { padding: 1.5rem 0; border-bottom: 1px solid #d8e0d5; }
+    h2 { margin: 0 0 .75rem; font-size: 1.65rem; }
+    h3 { margin: 0 0 .5rem; }
+    p { margin: .5rem 0 1rem; }
+    li + li { margin-top: .5rem; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .card, blockquote {
+      margin: 0;
+      padding: 1rem;
+      background: #fff;
+      border: 1px solid #d8e0d5;
+      border-radius: 12px;
+    }
+    .chosen { background: #e8f1e3; border-color: #638469; }
+    .quotes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    blockquote footer { color: #476450; font-size: .9rem; }
+    figure { margin: 1rem 0; }
+    figcaption { font-size: .9rem; color: #476450; }
+    img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+    iframe { display: block; width: 100%; max-width: 48rem; aspect-ratio: 16 / 9; border: 0; }
+    @media (max-width: 42rem) {
+      .grid, .quotes { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Gather</h1>
-    <p>Find a time that works for your group.</p>
+  <header>
+    <div class="wrap">
+      <h1>Gather</h1>
+      <p>Find a time that works for your group and give everyone one place to check the final plan.</p>
+      <nav aria-label="Project sections">
+        <a href="#research">Research</a>
+        <a href="#sketches">Sketches</a>
+        <a href="#prototypes">Prototypes</a>
+        <a href="#demo">Demo</a>
+        <a href="#findings">Findings</a>
+      </nav>
+    </div>
+  </header>
 
-    <h2>Problem Statement</h2>
-    <p>When friends plan an event in a group chat, it can be hard to tell
-      when everyone is free or whether the plan is confirmed. Gather gives
-      the group one place to share availability and see the final time.</p>
+  <main class="wrap">
+    <section id="problem">
+      <h2>Problem statement</h2>
+      <p>When friends make plans in a group chat, availability gets buried in messages, replies come in at different times, and a tentative plan can sound like a commitment. Organizers have to piece together who can make it, while attendees can be left wondering whether to keep the time free. Gather gives the group one place to share availability and check the confirmed plan.</p>
+    </section>
 
-    <h2>User Research</h2>
-    <!-- Add who you interviewed, your methods, and real participant quotes. -->
+    <section id="research">
+      <h2>User research</h2>
+      <p>We interviewed people with different social habits, including gamers who prefer smaller gatherings and people who regularly go out to events. We asked them to walk through real plans they had made with friends, including what tools they used and what happened when people replied late or plans changed. We also spoke with a banquet organizer about how they tracked responses for a larger event.</p>
+      <p>We heard that details got buried in messages and that it was hard to tell how committed people were. Those findings led us to bring availability and the confirmed plan together on one event page.</p>
+      <div class="quotes">
+        <blockquote>
+          <p>“many times just messaging or making a plan in person can be easily forgotten”</p>
+          <footer>Interview participant</footer>
+        </blockquote>
+        <blockquote>
+          <p>“each other’s messages or ideas could have been easily ignored or lost in the sea of texts”</p>
+          <footer>Interview participant</footer>
+        </blockquote>
+      </div>
+    </section>
 
-    <h2>Sketches and Storyboard</h2>
-    <!-- Add photos of your sketches and storyboard. -->
+    <section id="sketches">
+      <h2>Sketches and storyboard</h2>
+      <p>Our party storyboard explores how a plan can stall when scheduling conflicts are scattered across a group chat and friends are unsure whether the event is happening.</p>
+      <!-- Add photos or scans of your original sketches and storyboard here. -->
+    </section>
 
-    <h2>Parallel Prototypes</h2>
-    <!-- Add screenshots of all three layouts side by side. -->
-    <p>We chose the step-by-step layout. It guides organizers through setting
-      a time range, choosing a suggested time, and confirming it.</p>
+    <section id="prototypes">
+      <h2>Parallel prototypes</h2>
+      <p>Demo feedback told us that the organizer’s scheduling page felt scattered and that the next step was hard to identify. We explored how the order and amount of information on screen affect what organizers do next. Each version used the same scheduling options and consistent typography.</p>
+      <div class="grid">
+        <article class="card">
+          <h3>A. All steps</h3>
+          <!-- Add the Version A screenshot here. -->
+          <p>Put the time range, suggested times, and final time in numbered sections on one page. We wanted to see whether a clear order was enough to guide the organizer.</p>
+        </article>
+        <article class="card chosen">
+          <h3>B. Step by step (chosen)</h3>
+          <!-- Add the Version B screenshot here. -->
+          <p>Give each decision its own screen. The organizer sets a time range, reviews a suggested time, and confirms it. A progress indicator shows the current step.</p>
+        </article>
+        <article class="card">
+          <h3>C. Suggestions first</h3>
+          <!-- Add the Version C screenshot here. -->
+          <p>Put the best match up front and make the time range available to edit. We wanted to see whether organizers could start with the suggestions and adjust the settings as needed.</p>
+        </article>
+      </div>
+      <p>We built Version B into the final dashboard. Comparing the three versions helped us distinguish between making the sequence visible, making the best match easy to find, and making the next action clear. Building Version B alone would have let us see whether the guided flow worked. Comparing it with A and C helped us identify the trade-off: an overview keeps everything visible, while a guided flow gives the organizer one decision at a time and a separate chance to review the final time.</p>
+    </section>
 
-    <h2>Design Goals</h2>
-    <!-- Explain how the final app meets each goal and where it could improve. -->
+    <section id="goals">
+      <h2>Design goals</h2>
+      <ul>
+        <li><strong>Make the next action clear.</strong> The organizer dashboard shows the current step and guides users from the time range to confirmation.</li>
+        <li><strong>Reduce back-and-forth.</strong> Attendees share availability through the event invite, and Gather ranks suggested times by how many people can attend.</li>
+        <li><strong>Make the final plan easy to find.</strong> Attendees can see the confirmed time on the invite page. This only partially meets our goal of keeping everyone up to date, because attendees need to revisit the event. A future improvement would be an opt-in notification when the time is confirmed or changed.</li>
+      </ul>
+    </section>
 
-    <h2>Demo Video</h2>
-    <!-- Embed your two-minute video here. -->
+    <section id="demo">
+      <h2>Demo video</h2>
+      <p>The demo follows a group dinner from event creation and invite sharing through attendee availability and the organizer’s final confirmation.</p>
+      <!-- Paste the embed code for your approximately two-minute demo video here. -->
+    </section>
 
-    <h2>Usability Findings</h2>
-    <!-- Add what happened during testing and what you would change next. -->
+    <section id="findings">
+      <h2>Usability findings and next steps</h2>
+      <p><strong>Demo feedback.</strong> People described the original setup as scattered. They pointed out inconsistent text styles and had trouble understanding what to do next. We reorganized scheduling into three steps, gave the headings consistent styling, and added a review screen before confirmation.</p>
+      <!-- Add actual walkthrough observations here. Describe what each person tried,
+           where they hesitated, and what they said. Connect each finding to a change. -->
+      <p><strong>What we’d test next.</strong> We’d check whether organizers understand what to do when there are no suggested times yet. If they hesitate at that screen, we’d make the appropriate next action more prominent, such as copying the invite link when nobody has submitted availability.</p>
+    </section>
   </main>
 </body>
 </html>
