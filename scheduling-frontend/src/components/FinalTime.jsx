@@ -25,7 +25,6 @@ export default function FinalTime({
   changing = false,
   onStartChange,
   onCancelChange,
-  title,
   disabled = false,
 }) {
   const [busy, setBusy] = useState(false);
@@ -36,12 +35,8 @@ export default function FinalTime({
   if (!chosen) {
     return (
       <section className="panel final-time pending">
-        {title ? <h3 className="scheduling-title">{title}</h3> : <span className="eyebrow">FINAL TIME</span>}
-        <p>
-          {isOrganizer
-            ? 'Once you confirm a suggested time, it will appear here.'
-            : 'The organizer hasn’t picked a final time yet.'}
-        </p>
+        <span className="eyebrow">FINAL TIME</span>
+        <p>The organizer hasn’t picked a final time yet.</p>
       </section>
     );
   }
@@ -64,7 +59,7 @@ export default function FinalTime({
 
   return (
     <section className="panel final-time" aria-label="Final time">
-      {title ? (
+      {isOrganizer ? (
         <>
           <h3 className="scheduling-title">{changing ? 'Current final time' : '✓ Time confirmed'}</h3>
           <p className="scheduling-date">{label.date}</p>

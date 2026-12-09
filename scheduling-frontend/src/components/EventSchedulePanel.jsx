@@ -21,9 +21,7 @@ export default function EventSchedulePanel({
   token,
   event,
   onSaved,
-  title,
   onNext,
-  startOpen,
 }) {
   const saved = event.schedule || LEGACY;
 
@@ -48,7 +46,7 @@ export default function EventSchedulePanel({
       const { schedule } = await api.updateSchedule(token, draft);
       setDraft(schedule);
       onSaved(schedule);
-      onNext?.();
+      onNext();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -58,13 +56,12 @@ export default function EventSchedulePanel({
 
   return (
     <section className="panel schedule-panel">
-      <h3 className="scheduling-title" tabIndex={-1}>{title}</h3>
+      <h3 className="scheduling-title" tabIndex={-1}>Set the time range</h3>
       <p>Set the hours and event length Gather should use to find possible times.</p>
 
       {presets.length > 0 && (
         <ScheduleEditor
-          key={String(startOpen)}
-          startOpen={startOpen}
+          startOpen
           presets={presets}
           schedule={draft}
           onChange={setDraft}
@@ -81,7 +78,7 @@ export default function EventSchedulePanel({
             onClick={save}
             disabled={busy || Boolean(scheduleProblem(draft))}
           >
-            {busy ? 'Saving…' : onNext ? 'Save and see suggested times' : 'Update suggested times'}
+            {busy ? 'Saving…' : 'Save and see suggested times'}
           </button>
           <button
             type="button"
@@ -94,7 +91,7 @@ export default function EventSchedulePanel({
         </div>
       )}
 
-      {onNext && !changed && (
+      {!changed && (
         <div className="button-row scheduling-actions">
           <button type="button" onClick={onNext} disabled={busy}>
             See suggested times <span aria-hidden="true">→</span>

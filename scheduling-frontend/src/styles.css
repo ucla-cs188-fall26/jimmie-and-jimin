@@ -710,7 +710,7 @@ footer { padding: 36px 0 4px; color: #8a9486; font-size: 11px; text-align: cente
   overflow-wrap: anywhere;
 }
 
-/* Organizer scheduling prototypes */
+/* Organizer scheduling */
 .organizer-scheduling {
   display: grid;
   gap: 14px;
@@ -724,11 +724,6 @@ footer { padding: 36px 0 4px; color: #8a9486; font-size: 11px; text-align: cente
 .organizer-scheduling .final-time { margin-bottom: 0; }
 
 .scheduling-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
   border-color: #d9e5d5;
   background: #edf4e9;
 }
@@ -739,33 +734,6 @@ footer { padding: 36px 0 4px; color: #8a9486; font-size: 11px; text-align: cente
 .scheduling-toolbar p {
   margin: 3px 0 0;
   color: #4d6555;
-}
-.scheduling-switcher {
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid #d7e3d5;
-  border-radius: 12px;
-  background: #fff;
-}
-.scheduling-switcher button {
-  padding: 8px 10px;
-  gap: 6px;
-  background: transparent;
-  color: #365443;
-  font-size: 13px;
-}
-.scheduling-switcher button[aria-pressed="true"] {
-  background: #315b43;
-  color: white;
-}
-.scheduling-layout-letter {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 1px solid currentColor;
-  border-radius: 5px;
-  font-size: 11px;
 }
 .scheduling-title {
   margin: 0;
@@ -838,7 +806,6 @@ footer { padding: 36px 0 4px; color: #8a9486; font-size: 11px; text-align: cente
   background: #edf4e9;
 }
 .scheduling-actions { margin-top: 16px; }
-.scheduling-preferences-toggle { justify-self: start; }
 .organizer-scheduling .best-times-summary {
   display: flex;
   flex-wrap: wrap;
@@ -874,16 +841,8 @@ footer { padding: 36px 0 4px; color: #8a9486; font-size: 11px; text-align: cente
   padding-top: 14px;
 }
 .best-time-action button { width: 100%; }
-.scheduling-layout-c .best-times-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.scheduling-layout-c .best-time-card:first-child { grid-column: 1 / -1; }
-.scheduling-layout-c .best-time-card:first-child button { width: auto; }
-
 @media (max-width: 540px) {
   .organizer-scheduling .panel { padding: 16px; }
-  .scheduling-switcher { width: 100%; }
-  .scheduling-switcher button { flex: 1 1 auto; }
   .scheduling-progress li {
     gap: 4px;
     padding: 7px 5px;
@@ -894,5 +853,76 @@ footer { padding: 36px 0 4px; color: #8a9486; font-size: 11px; text-align: cente
     height: 18px;
     font-size: 10px;
   }
-  .scheduling-layout-c .best-times-list { grid-template-columns: 1fr; }
+}
+
+/* Section shortcuts on the home and event pages. */
+.page-with-section-menu {
+  max-width: 1360px;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: start;
+  column-gap: clamp(18px, 3vw, 36px);
+}
+.page-with-section-menu > footer { grid-column: 1 / -1; }
+.page-content, .page-section { min-width: 0; }
+.page-section {
+  scroll-margin-top: 12px;
+}
+.page-section:focus {
+  outline: 2px solid #91ab86;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.page-section-menu {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 104px);
+  overflow: auto;
+  border: 1px solid #dce5d9;
+  border-radius: 14px;
+  background: #edf4e9;
+  padding: 10px;
+}
+.page-section-menu p {
+  margin: 4px 8px 8px;
+  color: #365544;
+  font-size: 13px;
+  font-weight: 800;
+}
+.page-section-menu ul {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+}
+.page-section-menu button {
+  width: 100%;
+  min-height: 40px;
+  justify-content: space-between;
+  padding: 8px;
+  gap: 6px;
+  text-align: left;
+  background: transparent;
+  color: #253f31;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.page-section-menu button:hover {
+  background: #dcebd7;
+}
+.page-section-menu button:focus-visible { outline-offset: -2px; }
+.page-section-menu button span { color: #50705a; }
+.event-categories { margin-bottom: 24px; }
+#personal-calendar, #account-section { margin-top: 24px; }
+
+@media (max-width: 960px) {
+  .page-with-section-menu { display: block; }
+  .page-section-menu {
+    position: static;
+    max-height: none;
+    margin-bottom: 24px;
+  }
+  .page-section-menu ul { display: flex; flex-wrap: wrap; }
+  .page-section-menu button { width: auto; }
 }

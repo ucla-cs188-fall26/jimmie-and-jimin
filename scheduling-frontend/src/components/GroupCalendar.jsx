@@ -127,14 +127,27 @@ export default function GroupCalendar({ token, refreshKey }) {
     setWeek(index >= 0 ? index : 0);
   }, [weeks]);
 
-  if (error) {
-    // Not part of the event yet: show nothing rather than an error.
-    return /Join this event/.test(error)
-      ? null
-      : <p className="error" role="alert">{error}</p>;
-  }
+  if (error || !data) {
+    const message = /Join this event/.test(error)
+      ? 'Share your availability to join the event and see the group calendar.'
+      : /Please log in/.test(error)
+        ? 'Sign in to access the group calendar.'
+        : error;
+    const isAccessMessage = /Join this event|Please log in/.test(error);
 
-  if (!data) return null;
+    return (
+      <section className="panel" style={{ marginBottom: 24 }}>
+        <h2>Group calendar</h2>
+        {error ? (
+          <p className={isAccessMessage ? undefined : 'error'} role={isAccessMessage ? undefined : 'alert'}>
+            {message}
+          </p>
+        ) : (
+          <p role="status">Loading group calendar…</p>
+        )}
+      </section>
+    );
+  }
 
   const people = data.attendees.map((person, index) => ({
     ...person,

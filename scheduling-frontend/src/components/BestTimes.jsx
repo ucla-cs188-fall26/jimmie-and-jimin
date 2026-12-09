@@ -16,10 +16,7 @@ export default function BestTimes({
   token,
   refreshKey,
   finalTime,
-  title,
   schedule,
-  selecting,
-  picking,
   onSelect,
   onBack,
 }) {
@@ -42,8 +39,8 @@ export default function BestTimes({
 
   return (
     <section className="panel best-times" aria-labelledby="best-times-title">
-      <h3 className="scheduling-title" id="best-times-title" tabIndex={-1}>{title}</h3>
-      <p>{selecting ? 'Compare who can attend, then review the time you want.' : 'Compare who can attend, then confirm the time that works best.'}</p>
+      <h3 className="scheduling-title" id="best-times-title" tabIndex={-1}>Pick a suggested time</h3>
+      <p>Compare who can attend, then review the time you want.</p>
       {loading ? <p role="status">Finding your group’s best times…</p> : error ? (
         <div className="error" role="alert">
           {error}{' '}
@@ -82,11 +79,8 @@ export default function BestTimes({
                           type="button"
                           className={index === 0 ? undefined : 'secondary'}
                           onClick={() => onSelect(slot)}
-                          disabled={Boolean(picking)}
                         >
-                          {picking === slot.start
-                            ? 'Saving…'
-                            : selecting ? 'Review this time' : finalTime ? 'Switch to this time' : 'Confirm this time'}
+                          Review this time
                         </button>
                       )}
                     </div>
@@ -110,11 +104,9 @@ export default function BestTimes({
           </details>
         </>
       )}
-      {onBack && (
-        <div className="button-row scheduling-actions">
-          <button type="button" className="secondary" onClick={onBack}>Back to time range</button>
-        </div>
-      )}
+      <div className="button-row scheduling-actions">
+        <button type="button" className="secondary" onClick={onBack}>Back to time range</button>
+      </div>
     </section>
   );
 }
