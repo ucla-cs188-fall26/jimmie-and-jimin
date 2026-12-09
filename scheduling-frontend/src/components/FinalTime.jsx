@@ -25,6 +25,8 @@ export default function FinalTime({
   changing = false,
   onStartChange,
   onCancelChange,
+  title,
+  disabled = false,
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -34,10 +36,10 @@ export default function FinalTime({
   if (!chosen) {
     return (
       <section className="panel final-time pending">
-        <span className="eyebrow">FINAL TIME</span>
+        {title ? <h3 className="scheduling-title">{title}</h3> : <span className="eyebrow">FINAL TIME</span>}
         <p>
           {isOrganizer
-            ? 'No final time chosen yet. Click “Pick this time” on one of the suggested times below.'
+            ? 'Once you confirm a suggested time, it will appear here.'
             : 'The organizer hasn’t picked a final time yet.'}
         </p>
       </section>
@@ -62,8 +64,17 @@ export default function FinalTime({
 
   return (
     <section className="panel final-time" aria-label="Final time">
-      <span className="eyebrow">✓ FINAL TIME</span>
-      <h2>{label.date}</h2>
+      {title ? (
+        <>
+          <h3 className="scheduling-title">{changing ? 'Current final time' : '✓ Time confirmed'}</h3>
+          <p className="scheduling-date">{label.date}</p>
+        </>
+      ) : (
+        <>
+          <span className="eyebrow">✓ FINAL TIME</span>
+          <h2>{label.date}</h2>
+        </>
+      )}
       <p className="best-time-clock">
         <time dateTime={chosen.start}>{label.time}</time>
         {' '}({event.timeZone})
@@ -84,7 +95,7 @@ export default function FinalTime({
       {isOrganizer && changing && (
         <>
           <p className="small">
-            Pick a new time from the suggestions below. This time stays
+            Pick a new time from the suggestions. This time stays
             locked in until you pick another one.
           </p>
           <div className="button-row">
@@ -92,7 +103,7 @@ export default function FinalTime({
               type="button"
               className="secondary"
               onClick={onCancelChange}
-              disabled={busy}
+              disabled={busy || disabled}
             >
               Keep this time
             </button>
@@ -100,7 +111,7 @@ export default function FinalTime({
               type="button"
               className="text-button"
               onClick={unlock}
-              disabled={busy}
+              disabled={busy || disabled}
             >
               {busy ? 'Clearing…' : 'Clear final time'}
             </button>

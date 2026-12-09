@@ -9,9 +9,8 @@ import ShareAvailability from './components/ShareAvailability.jsx';
 import LoginPage from './components/LoginPage.jsx';
 import CreateEventForm from './components/CreateEventForm.jsx';
 import OrganizerAvailability from './components/OrganizerAvailability.jsx';
-import BestTimes from './components/BestTimes.jsx';
+import OrganizerScheduling from './components/OrganizerScheduling.jsx';
 import FinalTime from './components/FinalTime.jsx';
-import EventSchedulePanel from './components/EventSchedulePanel.jsx';
 
 import { api } from './services/api.js';
 import { monthLabel } from './lib/dates.js';
@@ -99,7 +98,7 @@ export default function App() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
-  // Organizer clicked "Change time": show the suggestions again.
+  const [scheduleLayout, setScheduleLayout] = useState('A');
   const [changingTime, setChangingTime] = useState(false);
   const keepMessage = useRef(false);
 
@@ -251,22 +250,18 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <a className="brand" href="#home">
-          <span className="brand-icon">g</span>
-          gather
-          <span className="brand-period">.</span>
-        </a>
-
-        <div className="header-right">
-          {/* "Refresh plans" button hidden for now; refresh() is still
-              used by the Retry button. Re-add it here if needed:
-              <button type="button" className="text-button"
-                onClick={refresh} disabled={loading || busy}>
-                Refresh plans
-              </button> */}
-
-          <a className="text-link" href="#home">
+      <header className="site-header">
+        <div className="topbar">
+          <a className="brand" href="#home">
+            <span className="brand-icon">g</span>
+            gather
+            <span className="brand-period">.</span>
+          </a>
+          <a
+            className="button my-events-link"
+            href="#home"
+            aria-current={route.page === 'home' ? 'page' : undefined}
+          >
             My events
           </a>
         </div>
@@ -443,6 +438,25 @@ export default function App() {
               )}
             </section>
 
+            {route.page === 'dashboard' && (
+              <OrganizerScheduling
+                key={route.token}
+                token={route.token}
+                event={event}
+                refreshKey={revision}
+                layout={scheduleLayout}
+                onLayoutChange={setScheduleLayout}
+                changing={changingTime}
+                onChangingChange={setChangingTime}
+                onScheduleSaved={(schedule) => {
+                  setEvent((current) => current === event
+                    ? { ...current, schedule }
+                    : current);
+                }}
+                onChanged={refresh}
+              />
+            )}
+
             <EventSocial
               key={`${route.token}-${user?.userId || 'guest'}`}
               token={route.token}
@@ -474,40 +488,6 @@ export default function App() {
 
             {route.page === 'dashboard' && (
               <>
-                <FinalTime
-                  token={route.token}
-                  event={event}
-                  isOrganizer
-                  changing={changingTime}
-                  onStartChange={() => setChangingTime(true)}
-                  onCancelChange={() => setChangingTime(false)}
-                  onChanged={() => {
-                    setChangingTime(false);
-                    refresh();
-                  }}
-                />
-
-                {/* Once a time is picked, suggestions stay hidden until
-                    the organizer clicks "Change time". */}
-                {(!event.finalTime || changingTime) && (
-                  <>
-                    <EventSchedulePanel
-                      key={`schedule-${revision}`}
-                      token={route.token}
-                      event={event}
-                      onSaved={refresh}
-                    />
-                    <BestTimes
-                      token={route.token}
-                      refreshKey={revision}
-                      finalTime={event.finalTime}
-                      onPicked={() => {
-                        setChangingTime(false);
-                        refresh();
-                      }}
-                    />
-                  </>
-                )}
                 <ShareAvailability
                   key={`share-${route.token}`}
                   token={route.token}

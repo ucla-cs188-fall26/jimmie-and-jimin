@@ -17,7 +17,14 @@ function same(a, b) {
 }
 
 // Lets the organizer change which hours the suggestions look at.
-export default function EventSchedulePanel({ token, event, onSaved }) {
+export default function EventSchedulePanel({
+  token,
+  event,
+  onSaved,
+  title,
+  onNext,
+  startOpen,
+}) {
   const saved = event.schedule || LEGACY;
 
   const [presets, setPresets] = useState([]);
@@ -38,8 +45,10 @@ export default function EventSchedulePanel({ token, event, onSaved }) {
     setError('');
 
     try {
-      await api.updateSchedule(token, draft);
-      onSaved();
+      const { schedule } = await api.updateSchedule(token, draft);
+      setDraft(schedule);
+      onSaved(schedule);
+      onNext?.();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -48,14 +57,14 @@ export default function EventSchedulePanel({ token, event, onSaved }) {
   }
 
   return (
-    <section className="panel schedule-panel" style={{ marginBottom: 24 }}>
-      <span className="eyebrow">WHEN COULD IT HAPPEN?</span>
-      <p className="small">
-        Suggested times only look inside these hours, in {event.timeZone}.
-      </p>
+    <section className="panel schedule-panel">
+      <h3 className="scheduling-title" tabIndex={-1}>{title}</h3>
+      <p>Set the hours and event length Gather should use to find possible times.</p>
 
       {presets.length > 0 && (
         <ScheduleEditor
+          key={String(startOpen)}
+          startOpen={startOpen}
           presets={presets}
           schedule={draft}
           onChange={setDraft}
@@ -66,13 +75,13 @@ export default function EventSchedulePanel({ token, event, onSaved }) {
       {error && <p className="error" role="alert">{error}</p>}
 
       {changed && (
-        <div className="button-row">
+        <div className="button-row scheduling-actions">
           <button
             type="button"
             onClick={save}
             disabled={busy || Boolean(scheduleProblem(draft))}
           >
-            {busy ? 'Saving…' : 'Save and update suggestions'}
+            {busy ? 'Saving…' : onNext ? 'Save and see suggested times' : 'Update suggested times'}
           </button>
           <button
             type="button"
@@ -80,7 +89,15 @@ export default function EventSchedulePanel({ token, event, onSaved }) {
             onClick={() => setDraft(saved)}
             disabled={busy}
           >
-            Cancel
+            Discard changes
+          </button>
+        </div>
+      )}
+
+      {onNext && !changed && (
+        <div className="button-row scheduling-actions">
+          <button type="button" onClick={onNext} disabled={busy}>
+            See suggested times <span aria-hidden="true">→</span>
           </button>
         </div>
       )}
