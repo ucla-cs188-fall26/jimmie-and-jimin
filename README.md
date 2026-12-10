@@ -48,6 +48,8 @@ npm run dev -- --port 5173 --strictPort
 
 Keep both terminals running. Open [http://localhost:5173](http://localhost:5173) and sign in with Google.
 
+**Google Calendar sync is the preferred way to try Gather.** For the best demo experience, add a few timed events to your Google Calendar on the dates you’re considering, then sync your calendar in Gather. You can also select **Share availability → Add the times you’re free by hand** to try scheduling with manual availability.
+
 ## Where to find features
 
 | Feature | Where |
