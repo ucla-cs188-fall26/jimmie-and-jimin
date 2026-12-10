@@ -326,6 +326,12 @@ export default function App() {
   // Use the first name as the default when someone joins.
   const firstName = (user?.displayName || '').trim().split(/\s+/)[0] || '';
 
+  const accountSection = (
+    <PageSection key="account" id="account-section" label="Your account">
+      <AccountPanel onUserChange={setUser} />
+    </PageSection>
+  );
+
   return (
     <div className="app">
       <header className="site-header">
@@ -368,6 +374,8 @@ export default function App() {
                       : 'Join this event and share when you’re available.'}
                 </p>
               </div>
+
+              {!user && accountSection}
 
               {error && (
                 <div className="error" role="alert">
@@ -529,9 +537,7 @@ export default function App() {
                 </>
               )}
 
-              <PageSection id="account-section" label="Your account">
-                <AccountPanel onUserChange={setUser} />
-              </PageSection>
+              {user && accountSection}
             </div>
           </>
         )}
